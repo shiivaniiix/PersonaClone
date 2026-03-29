@@ -1,0 +1,23 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  background: #0b141a;
+  color: #e9edef;
+}
+
+#root {
+  height: 100%;
+}
+
+button,
+input {
+  font-family: inherit;
+}

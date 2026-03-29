@@ -1,0 +1,137 @@
+.upload-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  min-height: 100%;
+}
+
+.upload-page__header {
+  margin-bottom: 1.75rem;
+}
+
+.upload-page__header h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.upload-page__header p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #8696a0;
+  line-height: 1.5;
+}
+
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #202c33;
+  border-radius: 12px;
+  border: 1px solid #2a3942;
+}
+
+.upload-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.upload-form__field span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #aebac1;
+}
+
+.upload-form__field input[type="text"] {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #2a3942;
+  background: #111b21;
+  color: #e9edef;
+  font-size: 0.95rem;
+}
+
+.upload-form__field input[type="text"]:focus {
+  outline: none;
+  border-color: #00a884;
+  box-shadow: 0 0 0 2px rgba(0, 168, 132, 0.25);
+}
+
+.upload-form__field input[type="file"] {
+  font-size: 0.85rem;
+  color: #d1d7db;
+}
+
+.upload-form__file-name {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #8696a0;
+}
+
+.upload-form__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #f4a4a4;
+}
+
+.upload-form__submit {
+  margin-top: 0.25rem;
+  padding: 0.65rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #00a884;
+  color: #0b141a;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload-form__submit:hover:not(:disabled) {
+  background: #06cf9c;
+}
+
+.upload-form__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-panel {
+  margin-top: 2rem;
+}
+
+.profile-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.profile-panel__meta {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  color: #8696a0;
+  line-height: 1.45;
+}
+
+.profile-panel__meta code {
+  font-size: 0.75rem;
+  background: #202c33;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.profile-panel__json {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 10px;
+  background: #111b21;
+  border: 1px solid #2a3942;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #c8d0d4;
+}
