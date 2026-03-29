@@ -1,5 +1,6 @@
 import { getSession } from "../services/sessionStore.service.js";
 import { generateReply } from "../services/openai.service.js";
+import { computeCloneAccuracy } from "../services/cloneAccuracy.service.js";
 
 export async function chat(req, res, next) {
   try {
@@ -29,11 +30,13 @@ export async function chat(req, res, next) {
     });
 
     const timestamp = new Date().toISOString();
+    const accuracy = computeCloneAccuracy(reply, session.personalityProfile);
 
     res.json({
       reply,
       timestamp,
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      accuracy,
     });
   } catch (err) {
     next(err);
