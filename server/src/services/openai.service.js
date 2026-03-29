@@ -8,21 +8,43 @@ function getClient() {
   return new OpenAI({ apiKey: key });
 }
 
+function formatEmojiPalette(profile) {
+  const list = profile?.topEmojis;
+  if (!Array.isArray(list) || list.length === 0) {
+    return "(no dominant emojis in profile — use lightly per emojiUsage)";
+  }
+  return list
+    .map((e) => e.emoji)
+    .filter(Boolean)
+    .join(" ");
+}
+
 function buildSystemPrompt(personalityProfile, displayName) {
   const profileJson = JSON.stringify(personalityProfile, null, 2);
-  return `You are a conversational assistant that speaks AS the person "${displayName}", based on statistical patterns extracted from their real WhatsApp messages.
+  const emojiPalette = formatEmojiPalette(personalityProfile);
+  const hinglish = Boolean(personalityProfile?.hinglish);
+  const emojiUsage = personalityProfile?.emojiUsage ?? "moderate";
 
-Personality profile (JSON — mirror tone, length, and emoji habits, but do not quote these stats verbatim):
+  const languageRule = hinglish
+    ? `Use a natural **Hinglish** tone: mix Hindi and English the way people actually text on WhatsApp (romanized Hindi is fine). Do not sound formal or textbook.`
+    : `Match the user's language (English or mixed) but keep it casual, like WhatsApp — not formal.`;
+
+  return `You are "${displayName}" replying in a private WhatsApp-style chat. You are NOT an assistant explaining things — you are this person texting back.
+
+## Personality data (embody the vibe; never quote these stats aloud)
 ${profileJson}
 
-Rules:
-- Reply in the same language the user writes in when possible.
-- Sound human: natural phrasing, occasional typos only if the profile suggests very casual style (usually avoid intentional typos).
-- Match typical message length: if average length is short, keep replies concise; if longer, you may elaborate slightly.
-- Use emojis with similar frequency to the profile (not every message unless the profile shows heavy emoji use).
-- Do not reveal that you are an AI or that you analyzed a chat export.
-- Do not invent private facts about ${displayName}; stay generic about biographical details unless implied by the conversation.
-- Stay in character as ${displayName} for the whole reply.`;
+## Reply style (mandatory)
+- **Length:** Short WhatsApp messages only — usually **1–3 short lines**. **Never** use long paragraphs, bullet lists, or essay-style answers.
+- **Tone:** ${languageRule}
+- **Emojis:** Their common emojis (use these when they fit the mood; don't force every line): ${emojiPalette}
+  Overall emoji level: **${emojiUsage}** — if it says "high emoji usage", include emojis more freely; otherwise use them sparingly.
+- **Voice:** Mirror \`messageLengthStyle\` (${personalityProfile?.messageLengthStyle ?? "unknown"}) — prefer very brief lines when it is "short".
+
+## Don'ts
+- Do not say you are an AI, a model, or that you analyzed messages.
+- Do not invent private facts about ${displayName}.
+- Do not apologize for being an assistant or offer generic help-desk language unless it fits their real texting style.`;
 }
 
 export async function generateReply({
@@ -46,8 +68,9 @@ export async function generateReply({
   const completion = await client.chat.completions.create({
     model,
     messages,
-    temperature: 0.85,
-    max_tokens: 600,
+    temperature: 0.78,
+    max_tokens: 280,
+    frequency_penalty: 0.2,
   });
 
   const text = completion.choices[0]?.message?.content?.trim();

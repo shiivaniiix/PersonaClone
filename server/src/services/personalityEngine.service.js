@@ -12,15 +12,103 @@ const STOP = new Set([
   "didnt", "doesnt", "havent", "hasnt", "wasnt", "werent", "youre", "youve",
   "ill", "id", "ive", "thats", "its", "lets", "gonna", "gotta", "yeah", "ok",
   "okay", "uh", "um",
+  "like", "literally", "basically", "actually", "really", "probably", "maybe",
+  "thing", "things", "stuff", "something", "anything", "nothing", "way", "kinda",
+  "sorta", "ig", "ngl", "tbh", "btw", "idk", "imo", "fr", "bc", "rn", "pls",
+  "please", "thanks", "thank", "yes", "no", "oh", "ah", "hmm", "hm", "eh",
+  "hey", "hi", "hello", "bye", "lol", "lmao", "lmfao", "rofl", "haha", "hahaha",
+  "hehe", "omg", "wtf", "wth", "bruh", "dude", "man", "bro", "sis", "yep",
+  "nope", "nah", "ya", "yea", "yup", "sup", "wanna", "lemme",
+  // Hindi / Hinglish function words (romanized) — filter from top words, not from Hinglish detection
+  "hai", "hain", "ho", "hun", "hu", "tha", "thi", "the", "hoga", "hogi", "hongi",
+  "nahi", "nhi", "na", "kya", "kyun", "kyu", "kab", "kahan", "kaha", "kitna",
+  "kitni", "kitne", "ka", "ke", "ki", "ko", "se", "mein", "main", "par", "pe",
+  "aur", "bhi", "toh", "hi", "mat", "matlab", "bas", "phir", "fir", "abhi",
+  "acha", "accha", "theek", "thik", "bilkul", "bahut", "sab", "ek", "do", "teen",
+  "tera", "teri", "tere", "mera", "meri", "mere", "hum", "tum", "aap", "apna",
+  "apni", "apne", "usko", "isko", "unke", "unka", "yeh", "ye", "woh", "vo",
+  "wali", "wale", "wala", "kar", "karna", "kiya", "raha", "rahi", "rahe", "raho",
+  "gaya", "gayi", "gaye", "dekho", "suno", "yaar", "chal", "chalo", "mujhe",
+  "tujhe", "humko", "aapko", "unko", "isse", "usse", "jisse", "agar", "to",
+  "tab", "wahi", "yahi", "kuch", "koi", "kabhi", "kabse", "jaldi", "zyada",
+  "kam", "sirf", "phirse", "waise", "aisa", "aise", "aisi", "waisa",
+]);
+
+/** Distinct Hindi-script chat tokens in Latin letters — if any appear, treat as Hinglish. */
+const HINGLISH_MARKERS = new Set([
+  "hai",
+  "hain",
+  "nahi",
+  "nhi",
+  "kya",
+  "kyun",
+  "kyu",
+  "acha",
+  "accha",
+  "theek",
+  "thik",
+  "yaar",
+  "matlab",
+  "toh",
+  "tha",
+  "thi",
+  "raha",
+  "rahi",
+  "rahe",
+  "tera",
+  "teri",
+  "mera",
+  "meri",
+  "mujhe",
+  "tujhe",
+  "humko",
+  "aapko",
+  "isko",
+  "usko",
+  "yeh",
+  "ye",
+  "woh",
+  "wali",
+  "wale",
+  "kahan",
+  "kaha",
+  "abhi",
+  "bilkul",
+  "dekho",
+  "suno",
+  "chal",
+  "chalo",
+  "zyada",
+  "kabhi",
+  "kuch",
+  "phir",
+  "fir",
+  "bas",
+  "bhi",
 ]);
 
 const EMOJI_REGEX =
   /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|\u{FE0F}/gu;
 
+/**
+ * Strip URLs, emails, @handles, long phone-like runs, and invisible chars before word stats.
+ */
+function cleanTextForAnalysis(text) {
+  return (
+    text
+      .replace(/https?:\/\/\S+/gi, " ")
+      .replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, " ")
+      .replace(/@\w+/g, " ")
+      .replace(/\+\d[\d\s\-().]{7,}\d/g, " ")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+}
+
 function tokenize(text) {
-  return text
-    .toLowerCase()
-    .replace(/https?:\/\/\S+/g, " ")
+  const cleaned = cleanTextForAnalysis(text).toLowerCase();
+  return cleaned
     .replace(/[^\p{L}\p{N}'\s]/gu, " ")
     .split(/\s+/)
     .map((w) => w.replace(/^'+|'+$/g, ""))
@@ -38,34 +126,40 @@ function countEmojisInText(text) {
   return { total, counts };
 }
 
+function detectHinglish(texts) {
+  for (const t of texts) {
+    for (const w of tokenize(t)) {
+      if (HINGLISH_MARKERS.has(w)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Builds a compact personality profile for prompts and API responses.
+ */
 export function buildPersonalityProfile(messages) {
-  const texts = messages.map((m) => m.text).filter(Boolean);
+  const texts = messages.map((m) => cleanTextForAnalysis(m.text || "")).filter(
+    (t) => t.length > 0
+  );
   const n = texts.length;
 
   if (n === 0) {
     return {
       messageCount: 0,
       averageMessageLength: 0,
-      medianMessageLength: 0,
-      emojiUsage: {
-        totalEmojis: 0,
-        emojisPerMessage: 0,
-        uniqueEmojis: 0,
-        topEmojis: [],
-      },
-      commonWords: [],
-      vocabularyRichness: 0,
+      emojisPerMessage: 0,
+      messageLengthStyle: "short",
+      emojiUsage: "moderate",
+      hinglish: false,
+      topEmojis: [],
+      topWords: [],
     };
   }
 
   const lengths = texts.map((t) => t.length);
   const sumLen = lengths.reduce((a, b) => a + b, 0);
-  const sorted = [...lengths].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 === 0
-      ? (sorted[mid - 1] + sorted[mid]) / 2
-      : sorted[mid];
+  const averageMessageLength = Math.round((sumLen / n) * 10) / 10;
 
   let emojiTotal = 0;
   const emojiTopCounts = new Map();
@@ -77,40 +171,42 @@ export function buildPersonalityProfile(messages) {
     }
   }
 
+  const emojisPerMessage = Math.round((emojiTotal / n) * 100) / 100;
+
   const topEmojis = [...emojiTopCounts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 15)
+    .slice(0, 5)
     .map(([emoji, count]) => ({ emoji, count }));
 
   const wordCounts = new Map();
-  let tokenTotal = 0;
   for (const t of texts) {
     for (const w of tokenize(t)) {
       if (STOP.has(w)) continue;
-      tokenTotal += 1;
       wordCounts.set(w, (wordCounts.get(w) || 0) + 1);
     }
   }
 
-  const commonWords = [...wordCounts.entries()]
+  const topWords = [...wordCounts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 25)
+    .slice(0, 10)
     .map(([word, count]) => ({ word, count }));
 
-  const vocabularyRichness =
-    tokenTotal > 0 ? wordCounts.size / tokenTotal : 0;
+  const messageLengthStyle =
+    averageMessageLength < 40 ? "short" : "long";
+
+  const emojiUsage =
+    emojisPerMessage > 0.1 ? "high emoji usage" : "moderate";
+
+  const hinglish = detectHinglish(texts);
 
   return {
     messageCount: n,
-    averageMessageLength: Math.round((sumLen / n) * 10) / 10,
-    medianMessageLength: Math.round(median * 10) / 10,
-    emojiUsage: {
-      totalEmojis: emojiTotal,
-      emojisPerMessage: Math.round((emojiTotal / n) * 100) / 100,
-      uniqueEmojis: emojiTopCounts.size,
-      topEmojis,
-    },
-    commonWords,
-    vocabularyRichness: Math.round(vocabularyRichness * 1000) / 1000,
+    averageMessageLength,
+    emojisPerMessage,
+    messageLengthStyle,
+    emojiUsage,
+    hinglish,
+    topEmojis,
+    topWords,
   };
 }

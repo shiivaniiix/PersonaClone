@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChatPanel } from "../components/ChatPanel.jsx";
 import "./UploadPage.css";
 
 const UPLOAD_URL = "http://localhost:5000/upload";
@@ -84,6 +85,10 @@ export function UploadPage() {
           {loading ? "Uploading…" : "Upload"}
         </button>
       </form>
+
+      {result?.sessionId && result?.username && (
+        <ChatPanel sessionId={result.sessionId} displayName={result.username} />
+      )}
 
       {result && profile && (
         <section className="profile-panel" aria-live="polite">
